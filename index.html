@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriScan — Pemindai Gizi Makanan AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">
+        <div class="brand-icon">🥗</div>
+        <div>
+          <h1>Nutri<span>Scan</span></h1>
+          <p>Analisis Gizi Cerdas Berbasis AI</p>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div class="calorie-pill" title="Total kalori hari ini">
+          <span>Hari Ini:</span>
+          <strong id="headerTotalCal">0 / 2000 kkal</strong>
+        </div>
+        <button id="toggleApiBtn" class="btn-outline" type="button">⚙️ API Key</button>
+      </div>
+    </div>
+
+    <!-- Panel Opsional Gemini API Key -->
+    <div id="apiPanel" class="api-panel hidden">
+      <div class="container api-panel-inner">
+        <label for="apiKeyInput">Gemini API Key (Opsional — kosongkan untuk Mode Simulasi):</label>
+        <div class="api-input-group">
+          <input type="password" id="apiKeyInput" placeholder="Masukkan AIzaSy..." />
+          <button id="saveApiKeyBtn" class="btn-primary" type="button">Simpan</button>
+        </div>
+        <small id="apiStatus">Status: Mode Simulasi Aktif (Siap langsung digunakan)</small>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="container main-grid">
+    <!-- Kolom Kiri: Pemindai -->
+    <section class="card scanner-card">
+      <div class="card-header">
+        <h2>Pindai Makanan</h2>
+        <span class="badge-live">AI Vision</span>
+      </div>
+
+      <!-- Tab Pilihan Sumber Gambar -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="upload" type="button">📁 Unggah Foto</button>
+        <button class="tab-btn" data-tab="camera" type="button">📷 Kamera</button>
+        <button class="tab-btn" data-tab="sample" type="button">🍱 Contoh Cepat</button>
+      </div>
+
+      <!-- Mode 1: Unggah Foto -->
+      <div id="tab-upload" class="tab-content active">
+        <div id="dropZone" class="drop-zone">
+          <div class="drop-icon">📸</div>
+          <p><strong>Klik untuk memilih foto</strong> atau seret gambar ke sini</p>
+          <span>Mendukung JPG, PNG, WEBP</span>
+          <input type="file" id="fileInput" accept="image/*" hidden />
+        </div>
+      </div>
+
+      <!-- Mode 2: Kamera Langsung -->
+      <div id="tab-camera" class="tab-content">
+        <div class="camera-box">
+          <video id="webcamVideo" autoplay playsinline></video>
+          <div class="viewfinder"></div>
+          <p id="cameraError" class="error-text hidden">Kamera tidak dapat diakses. Pastikan izin kamera aktif.</p>
+        </div>
+        <button id="captureBtn" class="btn-primary full-width" type="button">📸 Ambil Foto Makanan</button>
+      </div>
+
+      <!-- Mode 3: Contoh Cepat -->
+      <div id="tab-sample" class="tab-content">
+        <p class="sample-hint">Pilih menu di bawah untuk langsung mencoba pemindaian:</p>
+        <div class="sample-grid">
+          <button class="sample-btn" data-sample="nasi-goreng" type="button">
+            <span>🍛</span>
+            <div>
+              <strong>Nasi Goreng Spesial</strong>
+              <small>± 350g • Telur & Ayam</small>
+            </div>
+          </button>
+          <button class="sample-btn" data-sample="gado-gado" type="button">
+            <span>🥗</span>
+            <div>
+              <strong>Gado-Gado Jakarta</strong>
+              <small>± 300g • Sayur & Bumbu Kacang</small>
+            </div>
+          </button>
+          <button class="sample-btn" data-sample="ayam-bakar" type="button">
+            <span>🍗</span>
+            <div>
+              <strong>Dada Ayam Bakar & Lalap</strong>
+              <small>± 250g • Tinggi Protein</small>
+            </div>
+          </button>
+          <button class="sample-btn" data-sample="boba-milk" type="button">
+            <span>🧋</span>
+            <div>
+              <strong>Brown Sugar Boba Milk</strong>
+              <small>± 450ml • Minuman Manis</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pratinjau & Animasi Laser Scan -->
+      <div id="previewContainer" class="preview-container hidden">
+        <div class="preview-wrapper">
+          <img id="previewImage" src="" alt="Pratinjau Makanan" />
+          <div id="scanOverlay" class="scan-overlay hidden">
+            <div class="scan-line"></div>
+            <span class="scan-label">Memindai komposisi nutrisi...</span>
+          </div>
+        </div>
+        <div class="preview-actions">
+          <button id="resetScanBtn" class="btn-outline" type="button">Ganti Foto</button>
+          <button id="analyzeBtn" class="btn-primary" type="button">🔍 Analisis Gizi Sekarang</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kolom Kanan: Hasil Analisis -->
+    <section class="card result-card">
+      <div id="emptyResult" class="empty-state">
+        <div class="empty-icon">🔬</div>
+        <h3>Belum Ada Hasil Pemindaian</h3>
+        <p>Unggah foto makanan, gunakan kamera, atau pilih <strong>Contoh Cepat</strong> di sebelah kiri untuk melihat detail kalori dan makronutrisi.</p>
+      </div>
+
+      <div id="resultContent" class="hidden">
+        <!-- Ringkasan Makanan & Nutri-Score -->
+        <div class="result-top">
+          <div>
+            <span class="tag-detected">Terdeteksi AI</span>
+            <h2 id="foodName">Nama Makanan</h2>
+            <p id="foodPortion" class="portion-text">Estimasi porsi: 300g</p>
+          </div>
+          <div class="nutriscore-box">
+            <small>NUTRI-SCORE</small>
+            <div id="nutriScoreBadge" class="nutriscore-badge score-b">B</div>
+          </div>
+        </div>
+
+        <!-- Sorotan Kalori & Makro -->
+        <div class="macro-overview">
+          <div class="calorie-main">
+            <strong id="calValue">0</strong>
+            <span>kkal</span>
+          </div>
+
+          <div class="macro-bars">
+            <div class="macro-item">
+              <div class="macro-label">
+                <span>Protein</span>
+                <strong id="proteinVal">0g</strong>
+              </div>
+              <div class="progress-track"><div id="proteinBar" class="progress-fill protein"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-label">
+                <span>Karbohidrat</span>
+                <strong id="carbsVal">0g</strong>
+              </div>
+              <div class="progress-track"><div id="carbsBar" class="progress-fill carbs"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-label">
+                <span>Lemak</span>
+                <strong id="fatVal">0g</strong>
+              </div>
+              <div class="progress-track"><div id="fatBar" class="progress-fill fat"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Informasi Nilai Gizi (Standar AKG) -->
+        <div class="nutrition-facts">
+          <h3>Informasi Nilai Gizi</h3>
+          <p class="akg-note">*Persen AKG berdasarkan kebutuhan energi 2000 kkal</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Zat Gizi</th>
+                <th>Jumlah</th>
+                <th>% AKG</th>
+              </tr>
+            </thead>
+            <tbody id="nutritionTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Rekomendasi Kesehatan -->
+        <div class="advice-box">
+          <strong>💡 Catatan Ahli Gizi AI:</strong>
+          <p id="healthAdvice">Saran nutrisi akan tampil di sini.</p>
+        </div>
+
+        <button id="saveJournalBtn" class="btn-primary full-width" type="button">➕ Simpan ke Jurnal Harian</button>
+      </div>
+    </section>
+
+    <!-- Bagian Bawah: Jurnal Kalori Harian -->
+    <section class="card journal-card">
+      <div class="journal-header">
+        <div>
+          <h2>Jurnal Konsumsi Harian</h2>
+          <p>Target harian: <strong>2.000 kkal</strong></p>
+        </div>
+        <button id="clearJournalBtn" class="btn-danger-text" type="button">Reset Jurnal</button>
+      </div>
+
+      <div class="daily-progress-wrapper">
+        <div class="daily-progress-info">
+          <span>Asupan Terkumpul</span>
+          <strong id="journalTotalText">0 / 2000 kkal (0%)</strong>
+        </div>
+        <div class="progress-track large">
+          <div id="journalProgressBar" class="progress-fill primary"></div>
+        </div>
+      </div>
+
+      <ul id="journalList" class="journal-list">
+        <li class="journal-empty">Belum ada makanan yang dicatat hari ini.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
