@@ -290,6 +290,7 @@ async function runNutritionAnalysis() {
 }
 
 async function analyzeWithGemini(dataUrl, apiKey) {
+  const cleanKey = apiKey.trim();
   const [meta, base64Data] = dataUrl.split(',');
   const mimeType = meta.match(/:(.*?);/)[1];
 
